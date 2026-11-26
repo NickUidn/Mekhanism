@@ -6,18 +6,18 @@ public class ContractManager : MonoBehaviour
     [SerializeField] GameObject contractSpot1;
     [SerializeField] GameObject contractSpot2;
     [SerializeField] GameObject contractSpot3;
+
+    [Header("Random Contract Generation (values are 1-100)")]
+    [SerializeField, Range(1, 5)] int minSegments = 1;
+    [SerializeField, Range(1, 5)] int maxSegments = 3;
+    [SerializeField, Range(1, 100)] int minAmp = 5;
+    [SerializeField, Range(1, 100)] int maxAmp = 60;
+    [SerializeField, Range(1, 100)] int minFreq = 5;
+    [SerializeField, Range(1, 100)] int maxFreq = 60;
+    [SerializeField, Range(1, 100)] int margins = 5;
+
     private GameObject[] spawnedContracts = new GameObject[3];
     public ContractClass contract;
-
-    [Header("Random Contract Ranges (min inclusive, max inclusive)")]
-    [SerializeField] int minSegments = 1;
-    [SerializeField] int maxSegments = 5;
-    [SerializeField] int minMargins = 5;
-    [SerializeField] int maxMargins = 40;
-    [SerializeField] int minAmp = 0;
-    [SerializeField] int maxAmp = 100;
-    [SerializeField] int minFreq = 0;
-    [SerializeField] int maxFreq = 100;
 
     RectTransform scaleCheckRef;
 
@@ -30,11 +30,25 @@ public class ContractManager : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.K))
         {
-            FillEmptySpots();
+            SpawnContract();
         }
     }
 
-    private void SpawnContract()
+    /// <summary>
+    /// Spawns a new contract into every currently empty spot.
+    /// </summary>
+    public void FillEmptySpots()
+    {
+        // Each successful spawn claims a slot, so this ends once every spot is taken
+        // (or a spot is missing a reference / the prefab is broken).
+        while (SpawnContract()) { }
+    }
+
+    /// <summary>
+    /// Spawns one contract into the first free spot.
+    /// Returns true if a contract was spawned, false if nothing could be spawned.
+    /// </summary>
+    private bool SpawnContract()
     {
         // Find the first free spot
         int slotIndex = -1;
@@ -47,72 +61,80 @@ public class ContractManager : MonoBehaviour
             }
         }
 
-        // All spots taken - ignore the command
         if (slotIndex == -1)
-            return;
+            return false;
 
         RectTransform spotRT = GetSpotRect(slotIndex + 1);
-        if (spotRT == null) return;
+        if (spotRT == null) return false;
 
         GameObject instance = Instantiate(contractPrefab, transform);
         instance.transform.localScale = scaleCheckRef.localScale;
 
-        RectTransform instanceRT = instance.GetComponent<RectTransform>();
-
-        // Center-left point of the spot in its local space
-        Vector3 leftEdgeCenterLocal = new Vector3(
-            spotRT.rect.xMin,
-            spotRT.rect.center.y,
-            0f
-        );
-        float halfWidth = instanceRT.rect.width * 0.5f * instanceRT.lossyScale.x;
-        // Convert to world, then assign (works across differing parent scales)
-        instanceRT.position = spotRT.TransformPoint(leftEdgeCenterLocal + new Vector3(halfWidth, 0f, 0f));
-
-        spawnedContracts[slotIndex] = instance;
-
-        // ---------- Randomised contract data ----------
         ContractClass contractClass = instance.GetComponentInChildren<ContractClass>();
         if (contractClass == null)
         {
-            Debug.LogError("SpawnContract: no ContractClass found on the contract prefab.", instance);
-            return;
+            Debug.LogError("Contract prefab has no ContractClass in its hierarchy.", this);
+            Destroy(instance);
+            return false;
         }
 
-        // Owner references so the contract can delete itself and free its spot
+        // Link the contract back to this manager and its spot
         contractClass.manager = this;
         contractClass.spotNumber = slotIndex + 1;
 
-        // Random.Range(int, int) excludes the max, so +1 on every upper bound
-        int segmentCount = Random.Range(minSegments, maxSegments + 1);
+        // Generate the segments, then build them
+        int segmentCount = Random.Range(minSegments, Mathf.Max(minSegments, maxSegments) + 1);
         for (int i = 0; i < segmentCount; i++)
         {
-            int margins = Random.Range(minMargins, maxMargins + 1);
-            int amp = Random.Range(minAmp, maxAmp + 1);
-            int freq = Random.Range(minFreq, maxFreq + 1);
+            int amp = Random.Range(minAmp, Mathf.Max(minAmp, maxAmp) + 1);
+            int freq = Random.Range(minFreq, Mathf.Max(minFreq, maxFreq) + 1);
             contractClass.AddContractSegment(margins, amp, freq);
         }
-
         contractClass.BuildContractBody();
-    }
-  
-    /// Checks every contract spot and spawns a new contract into each free one.
-      public void FillEmptySpots()
-    {
-        int freeSpots = 0;
-        for (int i = 0; i < spawnedContracts.Length; i++)
-        {
-            if (spawnedContracts[i] == null)
-                freeSpots++;
-        }
 
-        // SpawnContract() always takes the first free spot, so calling it once
-        // per free spot fills them all. If there are no free spots, the loop doesn't run.
-        for (int i = 0; i < freeSpots; i++)
+        // Claim the slot, then place the contract on it
+        spawnedContracts[slotIndex] = instance;
+        PlaceOnSpot(instance, contractClass, spotRT);
+        return true;
+    }
+
+    /// <summary>
+    /// Aligns the left edge of the contract's visible bounds to the left edge of the spot,
+    /// vertically centers it, and locks it to the spot.
+    /// Works in world space, so it doesn't matter whether the panel is on or off screen.
+    /// </summary>
+    private void PlaceOnSpot(GameObject instance, ContractClass contractClass, RectTransform spotRT)
+    {
+        SpriteRenderer[] renderers = instance.GetComponentsInChildren<SpriteRenderer>();
+        if (renderers.Length == 0) return;
+
+        Bounds combined = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            combined.Encapsulate(renderers[i].bounds);
+
+        // Spot corners in world space: 0 = bottom-left, 1 = top-left
+        Vector3[] corners = new Vector3[4];
+        spotRT.GetWorldCorners(corners);
+        float spotLeftX = corners[0].x;
+        float spotCenterY = (corners[0].y + corners[1].y) * 0.5f;
+
+        Vector3 delta = new Vector3(
+            spotLeftX - combined.min.x,
+            spotCenterY - combined.center.y,
+            0f);
+
+        instance.transform.position += delta;
+
+        // Lock the contract to the spot so it moves with it and never drifts
+        instance.transform.SetParent(spotRT, true);
+
+        // Make sure ReturnToSpawn() returns to this spot position
+        foreach (ContractSegment seg in contractClass.segments)
         {
-            SpawnContract();
+            if (seg != null) seg.RecordSpawnPosition();
         }
     }
+
     public void ClearSpot(int spotNumber)
     {
         int index = spotNumber - 1;

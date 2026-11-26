@@ -11463,15 +11463,14 @@ MonoBehaviour:
   contractSpot1: {fileID: 1347631000}
   contractSpot2: {fileID: 537670469}
   contractSpot3: {fileID: 2072997265}
-  contract: {fileID: 0}
   minSegments: 1
-  maxSegments: 5
-  minMargins: 10
-  maxMargins: 10
-  minAmp: 0
-  maxAmp: 100
-  minFreq: 0
-  maxFreq: 100
+  maxSegments: 3
+  minAmp: 5
+  maxAmp: 60
+  minFreq: 5
+  maxFreq: 60
+  margins: 5
+  contract: {fileID: 0}
 --- !u!1 &1433407207
 GameObject:
   m_ObjectHideFlags: 0

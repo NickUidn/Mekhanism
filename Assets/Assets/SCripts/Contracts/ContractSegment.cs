@@ -18,8 +18,13 @@ public class ContractSegment : MonoBehaviour
 
     private Camera cam;
     private Canvas canvas;
-    // Stored in LOCAL space so it stays correct when the parent panel moves
+
+    // "Home" state (the contract spot), stored in local space relative to the spot
+    private Transform originalParent;
     private Vector3 originalBodyLocalPosition;
+    private Quaternion originalBodyLocalRotation;
+    private Vector3 originalBodyLocalScale;
+
     private bool isDragging;
     private Vector3 dragOffset;
     public int dropedOnThisSegment;
@@ -48,9 +53,21 @@ public class ContractSegment : MonoBehaviour
             ? canvas.worldCamera
             : Camera.main;
 
-        originalBodyLocalPosition = body.transform.localPosition;
+        RecordSpawnPosition();
 
         Physics2D.queriesHitTriggers = true;
+    }
+
+    /// <summary>
+    /// Records the current parent/local transform of the body as its "home".
+    /// Called by ContractManager after the contract has been placed on its spot.
+    /// </summary>
+    public void RecordSpawnPosition()
+    {
+        originalParent = body.transform.parent;
+        originalBodyLocalPosition = body.transform.localPosition;
+        originalBodyLocalRotation = body.transform.localRotation;
+        originalBodyLocalScale = body.transform.localScale;
     }
 
     void Update()
@@ -119,6 +136,11 @@ public class ContractSegment : MonoBehaviour
             // Propagate drop info to this segment and all following segments.
             ApplyDropToNeighbors(droppedTic);
 
+            // Detach from the contract spot and attach to the slot, so moving the
+            // spot (or the panel it sits in) no longer moves this contract.
+            // worldPositionStays = true keeps it exactly where it was just snapped.
+            body.transform.SetParent(targetCol.transform, true);
+
             contract.isContractActive = true;
         }
         else
@@ -128,14 +150,21 @@ public class ContractSegment : MonoBehaviour
     }
 
     /// <summary>
-    /// Clears drop data, deactivates the contract and moves it back to where it spawned.
-    /// Uses local position so it follows the parent panel wherever it currently is.
+    /// Clears drop data, deactivates the contract, re-attaches it to its contract spot
+    /// and restores its original local transform.
     /// </summary>
     private void ReturnToSpawn()
     {
         ClearDropFromNeighbors();
         contract.isContractActive = false;
-        body.transform.localPosition = originalBodyLocalPosition;
+
+        if (originalParent != null)
+        {
+            body.transform.SetParent(originalParent, false);
+            body.transform.localPosition = originalBodyLocalPosition;
+            body.transform.localRotation = originalBodyLocalRotation;
+            body.transform.localScale = originalBodyLocalScale;
+        }
     }
 
     /// <summary>
