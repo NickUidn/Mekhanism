@@ -13,12 +13,12 @@ public class ContractVis : MonoBehaviour
     private float lastFrequency;
     private float lastLength;
 
-    static float Amp_MAX_VALUE = 6f;
+    static float Amp_MAX_VALUE = 3f;
     static float Amp_MIN_VALUE => -Amp_MAX_VALUE;
     static float Freq_MIN_VALUE = 0f;
     static float Freq_MAX_VALUE = 3f;
 
-    private float _amplitude;
+    public float _amplitude;
     public float amplitude
     {
         get => _amplitude;
@@ -56,7 +56,7 @@ public class ContractVis : MonoBehaviour
 
             }
     }
-    private float _frequency;
+    public float _frequency;
     public float frequency
     {
         get => _frequency;

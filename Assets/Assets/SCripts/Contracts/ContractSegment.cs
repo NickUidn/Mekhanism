@@ -18,7 +18,8 @@ public class ContractSegment : MonoBehaviour
 
     private Camera cam;
     private Canvas canvas;
-    private Vector3 originalBodyPosition;
+    // Stored in LOCAL space so it stays correct when the parent panel moves
+    private Vector3 originalBodyLocalPosition;
     private bool isDragging;
     private Vector3 dragOffset;
     public int dropedOnThisSegment;
@@ -47,7 +48,7 @@ public class ContractSegment : MonoBehaviour
             ? canvas.worldCamera
             : Camera.main;
 
-        originalBodyPosition = body.transform.position;
+        originalBodyLocalPosition = body.transform.localPosition;
 
         Physics2D.queriesHitTriggers = true;
     }
@@ -128,12 +129,13 @@ public class ContractSegment : MonoBehaviour
 
     /// <summary>
     /// Clears drop data, deactivates the contract and moves it back to where it spawned.
+    /// Uses local position so it follows the parent panel wherever it currently is.
     /// </summary>
     private void ReturnToSpawn()
     {
         ClearDropFromNeighbors();
         contract.isContractActive = false;
-        body.transform.position = originalBodyPosition;
+        body.transform.localPosition = originalBodyLocalPosition;
     }
 
     /// <summary>

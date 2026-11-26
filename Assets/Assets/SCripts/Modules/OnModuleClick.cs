@@ -8,6 +8,7 @@ public class OnModuleClick : MonoBehaviour
     Collider2D myCollider;
     [SerializeField]ModuleUIManager uiManager;    
     BuildingClass myParentModule;
+    [SerializeField] PanelMover BuildingPannelMover;
 
     private void Awake()
     {
@@ -16,7 +17,8 @@ public class OnModuleClick : MonoBehaviour
     private void Start()
     {
         myParentModule = GetComponentInParent<BuildingClass>();
-         uiManager =FindAnyObjectByType<ModuleUIManager>();
+        uiManager = FindAnyObjectByType<ModuleUIManager>();
+        BuildingPannelMover = GameObject.Find("BuildingPanel").GetComponent<PanelMover>();
     }
     private bool _pressedOnMe;
 
@@ -27,6 +29,7 @@ public class OnModuleClick : MonoBehaviour
         _pressedOnMe = false;
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
         CallmanagerOnscreen();
+        BuildingPannelMover.MoveOffScreen();
     }
     private void OnMouseExit() => _pressedOnMe = false;
 

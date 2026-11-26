@@ -53,6 +53,7 @@ public class ContractClass : MonoBehaviour
     public int reward;
     public bool isOdd;
     public int currentIndex;
+   
     public float contractTime;
     private int _contractLength = 0;
 
@@ -249,6 +250,9 @@ public class ContractClass : MonoBehaviour
             }
         }
 
+        manager.FillEmptySpots();
         Debug.Log("Yep! " + reward.ToString());
+        manager.ClearSpot(spotNumber);
+     
     }
 }

@@ -30,7 +30,7 @@ public class ContractManager : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.K))
         {
-            SpawnContract();
+            FillEmptySpots();
         }
     }
 
@@ -95,7 +95,24 @@ public class ContractManager : MonoBehaviour
 
         contractClass.BuildContractBody();
     }
+  
+    /// Checks every contract spot and spawns a new contract into each free one.
+      public void FillEmptySpots()
+    {
+        int freeSpots = 0;
+        for (int i = 0; i < spawnedContracts.Length; i++)
+        {
+            if (spawnedContracts[i] == null)
+                freeSpots++;
+        }
 
+        // SpawnContract() always takes the first free spot, so calling it once
+        // per free spot fills them all. If there are no free spots, the loop doesn't run.
+        for (int i = 0; i < freeSpots; i++)
+        {
+            SpawnContract();
+        }
+    }
     public void ClearSpot(int spotNumber)
     {
         int index = spotNumber - 1;

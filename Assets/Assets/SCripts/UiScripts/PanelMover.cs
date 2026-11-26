@@ -26,11 +26,12 @@ public class PanelMover : MonoBehaviour
 
     private Coroutine activeMove;
 
-
+    private bool isOnScreen;
     private void Start()
     {
         if (LinkedPanel == null)LinkedPanel = GetComponent<RectTransform>();
        LinkedPanel.anchoredPosition = OffScreenPosition;
+        isOnScreen = false;
     }
 
     private void Update()
@@ -40,15 +41,27 @@ public class PanelMover : MonoBehaviour
             MoveOffScreen();
         }
     }
-
+    public void MovePannel()
+    {
+        if (!isOnScreen)
+        {
+            MoveOnScreen();
+        }
+        else
+        {
+            MoveOffScreen();
+        }
+    }
     public void MoveOnScreen()
     {
         // Starts fast, ends slow → "Easy in" feel
+        isOnScreen=true;
         StartMove(OnScreenPosition, easeOutFeel: true, easePower: onScreenEasePower);
     }
 
     public void MoveOffScreen()
     {
+        isOnScreen=false;
         // Starts slow, ends fast → "Easy out" feel
         StartMove(OffScreenPosition, easeOutFeel: false, easePower: offScreenEasePower);
     }

@@ -14,7 +14,7 @@ public class Tic : MonoBehaviour
     public float defaultAmpValue;
 
     // Symmetric amplitude range: Amp_MIN_VALUE is always -Amp_MAX_VALUE.
-   static float Amp_MAX_VALUE = 6f;
+   static float Amp_MAX_VALUE = 3f;
     static float Amp_MIN_VALUE => -Amp_MAX_VALUE;
 
   static float Freq_MIN_VALUE = 0f;
